@@ -1,0 +1,12 @@
+:root { color-scheme: light; --ink: #253c3b; --muted: #71807d; --paper: #f1f3f0; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: Arial, "Microsoft YaHei", sans-serif; background: var(--paper); }
+a { color: inherit; text-underline-offset: 4px; }
+input { min-width: 0; flex: 1; border: 0; font: inherit; background: transparent; color: var(--ink); }
+input::placeholder { color: #788580; opacity: 1; }
+button,select { font: inherit; cursor: pointer; }
+button { border: 0; border-radius: 8px; padding: 10px 15px; background: #245b51; color: white; }
+button:disabled { cursor: default; opacity: .5; }
+select { border: 0; background: #fff; color: var(--ink); max-width: 72px; }
+input:focus-visible,button:focus-visible,select:focus-visible { outline: 2px solid #438b7f; outline-offset: 3px; }
+.map-message { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); z-index: 2; background: white; padding: 16px; border-radius: 8px; }

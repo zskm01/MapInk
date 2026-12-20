@@ -1,0 +1,30 @@
+{
+  "name": "mapink",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "api": "uv run --directory apps/api uvicorn app.board_app:app --host 127.0.0.1 --port 8100 --reload",
+    "start": "cd apps/web && next start --hostname 127.0.0.1 --port 3100",
+    "dev": "cd apps/web && next dev --hostname 127.0.0.1 --port 3100",
+    "build": "cd apps/web && next build",
+    "lint": "cd apps/web && eslint . --max-warnings 0",
+    "typecheck": "cd apps/web && tsc --noEmit",
+    "test:e2e": "playwright test",
+    "verify:web": "npm run lint && npm run typecheck && node --test tests/board-model.test.mjs && npm run build && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.3.4",
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "next": "16.3.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}

@@ -1,0 +1,3 @@
+Source subset of [0kzh/glisse](https://github.com/0kzh/glisse/tree/main/src/internal), main, package version 1.0.2. MIT, see LICENSE.
+
+The board uses the original refraction hook and spring solver with its own toolbar, focus handling, CSS and panel layout. No runtime downloads. Local adaptations: replace one dotAll expression with an equivalent ES2017 character class in drawn.ts and omit one unused local in refraction.ts. The refraction hook also accepts an optional area limit for the single board sheet, capped at 640,000 displacement pixels. Other controls retain the original 80,000 CSS pixel limit.

@@ -7,7 +7,7 @@ from app.config import Settings
 from app.hardening import install_hardening
 from app.map_sdk import router
 
-app = FastAPI(title="MapInk·地图白板", version="0.1.0")
+app = FastAPI(title="MapInk·地图白板", version="0.1.1")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 install_hardening(app)
 app.state.settings = Settings()

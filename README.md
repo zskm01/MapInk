@@ -1,6 +1,8 @@
 # MapInk·地图白板
 
-**简体中文** · [English](README.en.md) · [v0.1.0](https://github.com/zskm01/MapInk/releases/tag/v0.1.0) · [本地部署](#本地部署)
+**简体中文** · [English](README.en.md) · [v0.1.1](https://github.com/zskm01/MapInk/releases/tag/v0.1.1) · [本地部署](#本地部署)
+
+**Windows x64（Win64）· 源码版** · [更新记录](CHANGELOG.md)
 
 **把地图当白板用。** 搜到一个地点，随手标下来，圈出附近想逛的街区，写上备注，再把几条路线放到同一张图上比较。
 
@@ -28,16 +30,33 @@ MapInk 源于一个很日常的困扰。周末约朋友看展，查完地铁站�
 
 用「框选」批量选择标注。支持 `Ctrl+C` / `Ctrl+V` 跨草稿复制、`Ctrl+D` 创建副本、`Ctrl+Z` 撤销、`Ctrl+Y` 重做及 `Delete` 删除。
 
+## 草稿备份与恢复
+
+打开 **我的草稿 → 备份与恢复**，点 **导出全部** 下载整本 JSON。文件以明文保存地点、路线和私人备注，请妥善保管。
+
+1. 点 **选择备份**，在本机读取不超过 32 MiB 的可信备份。先核对草稿名称和标注数量，取消导入不会改动现有内容。
+2. 点 **追加副本**，恢复稿会排在列表末尾，当前草稿保持打开。重复导入会再追加一组。打开有待重算通勤的恢复稿时，可能会触发路线查询。
+3. 如果其他窗口改写了数据或存储空间不足，**先导出本页全部草稿，再考虑刷新**。空间问题解决后可重试保存。出现冲突时，刷新核对已保存的版本后再按需导入副本。
+4. 如果读取失败且页面提供「下载原始数据」，请先保存文本，保留原站点数据。这个文本供排查和恢复使用，无法直接当作备份导入。
+
+从 v0.1.0 升级时，先关闭其他白板标签页，再用原浏览器和原网址打开。公开版沿用原存储键。
+
 ## 本地部署
 
 准备 [Node.js 24](https://nodejs.org/)（含 npm）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。后端使用 Python 3.12，可由 uv 自动安装。无需数据库或 Docker。
 
 ### 1. 获取源码并安装依赖
 
-从 [v0.1.0 发布页](https://github.com/zskm01/MapInk/releases/tag/v0.1.0) 下载 **Source code (zip)** 并解压，或使用 Git 获取本版。
+下载 [MapInk-v0.1.1-win64-source.zip](https://github.com/zskm01/MapInk/releases/download/v0.1.1/MapInk-v0.1.1-win64-source.zip)。这是面向 Windows x64 本地部署的源码包，不含安装程序、运行环境、依赖或密钥。其他平台尚未验证。解压前可在下载目录打开 PowerShell，执行以下命令，与发布页的 .sha256 校验文件比对。
+
+```powershell
+Get-FileHash .\MapInk-v0.1.1-win64-source.zip -Algorithm SHA256
+```
+
+也可以通过 Git 获取对应版本的源码。
 
 ```sh
-git clone --branch v0.1.0 https://github.com/zskm01/MapInk.git
+git clone --branch v0.1.1 https://github.com/zskm01/MapInk.git
 cd MapInk
 ```
 

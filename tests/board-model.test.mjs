@@ -3,6 +3,40 @@ import test from "node:test";
 import { liquidShape } from "../apps/web/app/board/liquid.ts";
 import { bindToolDrag, toolPosition } from "../apps/web/app/board/tool-drag.ts";
 import { colors, distance, metric, newDraft, openBook } from "../apps/web/app/board/model.ts";
+import { backupText, readBackup, restoreCopies, storageKey } from "../apps/web/app/board/model.ts";
+import { saveWarning, withWriteLock, writeIfUnchanged } from "../apps/web/app/board/storage.ts";
+
+test("quota and permission errors preserve the stored draft and allow retry", () => {
+  for (const reason of ["QuotaExceededError", "SecurityError"]) {
+    let raw = "original", restricted = true;
+    const store = {
+      getItem() {
+        if (restricted && reason === "SecurityError") throw new DOMException("",reason);
+        return raw;
+      },
+      setItem(key, value) {
+        if (restricted) throw new DOMException("",reason);
+        raw = value;
+      },
+    };
+    const write = () => writeIfUnchanged(store, "test", "original", "edited");
+    assert.throws(write, error => saveWarning(error).includes("未保存"));
+    assert.equal(raw, "original");
+    restricted = false;
+    assert.equal(write(), "edited");
+    assert.equal(raw, "edited");
+  }
+});
+
+test("stale windows never overwrite a different value or recreate a cleared draft on retry", () => {
+  for (const current of ["another window", null]) {
+    const store = {getItem: () => current, setItem: () => assert.fail("unexpected write")};
+    const retry = () => writeIfUnchanged(store, "test", "old", "edit");
+    assert.throws(retry, /其他窗口/);
+    assert.throws(retry, /其他窗口/);
+    assert.equal(writeIfUnchanged(store, "test", current, current), current);
+  }
+});
 
 test("liquid tool selection settles exactly and reverses symmetrically", () => {
   for (const width of [35, 54, 64]) {
@@ -214,6 +248,128 @@ const choice = {route:ride,trip:queryFor(a,b,"bicycling",{},"","fast")};
 const commute = connect([mark,work],[choice],homeStop,workStop,colors[0]);
 const movedHome = { ...mark,points:[{lon:120.302,lat:31.51}] };
 const movedCommute = [movedHome,...commute.slice(1)];
+
+function sampleBook() {
+  const draft = newDraft("通勤", undefined, structuredClone(commute));
+  return {active:draft.id, drafts:[draft]};
+}
+
+test("MapInk keeps the original v1 storage key, active draft and backup format", () => {
+  const originalKey = "mapink.board.v1";
+  const original = sampleBook();
+  original.drafts.unshift(newDraft("另一张草稿"));
+  const data = new Map([[originalKey,JSON.stringify(original)]]);
+  const loaded = openBook(data.get(storageKey) ?? null);
+  assert.deepEqual(loaded,original);
+  assert.deepEqual(readBackup(JSON.stringify({format:originalKey,book:original})),loaded);
+  assert.deepEqual(JSON.parse(backupText(loaded)),{format:originalKey,book:original});
+  assert.equal(storageKey,originalKey);
+});
+
+test("older local backup files import explicitly and re-export in the public format", () => {
+  const book = sampleBook();
+  const restored = readBackup(JSON.stringify({format:"tracelucent.board.v1",book}));
+  assert.deepEqual(restored,book);
+  assert.equal(JSON.parse(backupText(restored)).format,"mapink.board.v1");
+  assert.throws(() => readBackup(JSON.stringify({format:"tracelucent.board.v1",book:{}})));
+});
+
+test("preview and repeated restore only append independent drafts and retain commute links", () => {
+  const original = sampleBook();
+  const saved = JSON.stringify(original);
+  const preview = readBackup(backupText(original));
+  assert.deepEqual(preview, original);
+  assert.equal(JSON.stringify(original), saved);
+  const once = restoreCopies(original, preview);
+  const twice = restoreCopies(once, preview);
+  assert.equal(twice.active, original.active);
+  assert.equal(new Set(twice.drafts.map(d => d.id)).size, 3);
+  const restored = twice.drafts[1];
+  assert.deepEqual(restored.marks, commute);
+  restored.marks[0].points[0].lat += 0.1;
+  restored.view.zoom = 7;
+  assert.equal(pendingTrips(restored.marks).size, 1);
+  assert.equal(pendingTrips(twice.drafts[2].marks).size, 0);
+  assert.equal(JSON.stringify(original), saved);
+  assert.deepEqual(readBackup(backupText(twice)), openBook(JSON.stringify(twice)));
+});
+
+test("unrecognized, damaged, empty and partial backups fail as a whole", () => {
+  const book = sampleBook();
+  const good = backupText(book);
+  const broken = restoreCopies(book,book);
+  delete broken.drafts[1].marks[2].plan.distance_meters;
+  for (const input of ["", "null", "{", "{}", JSON.stringify(book), good.replace(storageKey,"v2"),
+    backupText(broken), JSON.stringify({format:storageKey,book:{drafts:[],active:"a"}})]) {
+    assert.throws(() => readBackup(input));
+  }
+  assert.equal(backupText(book), good);
+});
+
+test("quota failure after import preserves the original value and the exportable in-memory edit", () => {
+  const original = sampleBook();
+  const old = JSON.stringify(original);
+  const edited = restoreCopies(original, sampleBook());
+  edited.drafts[1].name = "未保存";
+  const store = {
+    getItem: () => old,
+    setItem() { throw new DOMException("", "QuotaExceededError"); },
+  };
+  assert.throws(() => writeIfUnchanged(store,storageKey,old,JSON.stringify(edited)));
+  assert.deepEqual(readBackup(backupText(edited)), edited);
+  assert.deepEqual(openBook(store.getItem()), original);
+});
+
+test("serialized writers compare inside the lock and the fallback still checks for conflict", async () => {
+  let raw = "original", queue = Promise.resolve();
+  const store = {getItem: () => raw, setItem: (_,value) => { raw = value; }};
+  const locks = { request(key,write) {
+    assert.equal(key,storageKey);
+    const next = queue.then(write);
+    queue = next.catch(() => {});
+    return next;
+  }};
+  const save = (value, manager) => withWriteLock(storageKey,manager,() =>
+    writeIfUnchanged(store,storageKey,"original",value));
+  const first = save("first", locks);
+  const second = save("second", locks);
+  await first;
+  await assert.rejects(second,/其他窗口/);
+  await assert.rejects(save("fallback"),/其他窗口/);
+  assert.equal(raw, "first");
+});
+
+test("v1 accepts independent duplicate drafts, old pen widths and snapshots without city details", () => {
+  const book = sampleBook();
+  const original = book.drafts[0];
+  original.marks.push({...mark,id:"pen",kind:"pen",points:[a,b]}, {...ride,id:"saved"});
+  book.drafts.push({...structuredClone(original),id:"copy"});
+  assert.deepEqual(openBook(JSON.stringify(book)), book);
+});
+
+test("v1 requires unique draft ids and unique object ids within each draft", () => {
+  const book = sampleBook();
+  book.drafts.push(structuredClone(book.drafts[0]));
+  assert.throws(() => openBook(JSON.stringify(book)));
+  book.drafts.pop();
+  book.drafts[0].marks.push(mark);
+  assert.throws(() => openBook(JSON.stringify(book)));
+});
+
+test("v1 rejects invalid references, non-numeric route metrics and malformed nested values", () => {
+  for (const patch of [
+    {distance_meters:undefined}, {duration_seconds:undefined}, {distance_meters:-1},
+    {duration_seconds:"780"}, {instructions:[{}]}, {rides:[null]}, {fare:"unknown"},
+    {link:{...commute[2].plan.link,from:"missing"}},
+    {link:{...commute[2].plan.link,to:"route"}},
+    {link:{...commute[2].plan.link,previous:{duration:20}}},
+  ]) {
+    const book = sampleBook();
+    Object.assign(book.drafts[0].marks[2].plan,patch);
+    assert.throws(() => openBook(JSON.stringify(book)), JSON.stringify(patch));
+  }
+  assert.throws(() => openBook(""));
+});
 
 test("only linked endpoints trigger refresh; stale responses cannot overwrite a later move or undo", () => {
   assert.equal(pendingTrips(commute).size,0);

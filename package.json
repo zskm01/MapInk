@@ -1,6 +1,6 @@
 {
   "name": "mapink",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "scripts": {
     "api": "uv run --directory apps/api uvicorn app.board_app:app --host 127.0.0.1 --port 8100 --reload",

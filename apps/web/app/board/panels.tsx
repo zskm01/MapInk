@@ -11,6 +11,7 @@ import {
 
 import { movement, snapshot } from "./commute";
 import { TripNotes } from "./trip-notes";
+import { Backup } from "./backup";
 
 export function Panel({ title, close, left, lightweight, children }: {
   title: string; close: () => void; left?: boolean; lightweight?: boolean; children: ReactNode;
@@ -57,6 +58,7 @@ export function Drafts({ book, draft, change, rename, close }: {
       <button onClick={() => add(true)}><CopyIcon />复制</button>
       <button className="remove" aria-label="删除当前草稿" title="删除当前草稿" onClick={remove}><TrashIcon /></button>
     </div>
+    <Backup book={book} change={change} />
     <div className="entries">
       {book.drafts.map(d => <button key={d.id} aria-current={d.id === draft.id ? "true" : undefined} onClick={() => {
         if (d.id !== draft.id) change({ ...book, active: d.id });

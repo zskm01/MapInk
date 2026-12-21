@@ -88,6 +88,41 @@ test("independent drafts, copy, undo and reload", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("local backup previews without writing, restores a copy and rejects a broken file", async ({page}) => {
+  await button(page,"我的草稿").click();
+  await page.getByText("备份与恢复",{exact:true}).click();
+  const file = page.waitForEvent("download");
+  await button(page,"导出全部").click();
+  const download = await file;
+  expect(download.suggestedFilename()).toMatch(/^MapInk-.*[.]json$/);
+  const backup = await download.path();
+  const input = page.getByLabel("选择草稿备份");
+  await input.setInputFiles(backup);
+  await expect(page.getByText("待导入 · 1 张草稿")).toBeVisible();
+  await button(page,"取消导入").click();
+  await expect(page.getByText("我的地图 · 恢复")).toHaveCount(0);
+  await input.setInputFiles(backup);
+  await button(page,"追加副本").click();
+  await expect(page.getByText("我的地图 · 恢复")).toBeVisible();
+  await input.setInputFiles({name:"bad.json",mimeType:"application/json",buffer:Buffer.from("{}")});
+  await expect(page.getByRole("alert")).toContainText("现有草稿未改动");
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("mapink.board.v1") || "{}").drafts?.length)).toBe(2);
+  await page.reload();
+  await button(page,"我的草稿").click();
+  await expect(page.getByText("我的地图 · 恢复")).toHaveCount(1);
+});
+
+test("broken storage stays untouched and allows a raw download", async ({page}) => {
+  await page.evaluate(() => localStorage.setItem("mapink.board.v1","broken"));
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("无法打开本地草稿");
+  const file = page.waitForEvent("download");
+  await button(page,"下载原始数据").click();
+  expect((await file).suggestedFilename()).toMatch(/^MapInk-raw-.*\.txt$/);
+  expect(await page.evaluate(() => localStorage.getItem("mapink.board.v1"))).toBe("broken");
+});
+
 test("distance is local, route is saved explicitly", async ({ page }) => {
   let calls = 0;
   await page.route("**/api/board/route", async route => {

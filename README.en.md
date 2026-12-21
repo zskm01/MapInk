@@ -1,6 +1,8 @@
 # MapInk · Map Whiteboard
 
-[简体中文](README.md) · **English** · [v0.1.0](https://github.com/zskm01/MapInk/releases/tag/v0.1.0) · [Local setup](#local-setup)
+[简体中文](README.md) · **English** · [v0.1.1](https://github.com/zskm01/MapInk/releases/tag/v0.1.1) · [Local setup](#local-setup)
+
+**Windows x64 (Win64) · Source release** · [Changelog](CHANGELOG.md)
 
 **Use a map as a whiteboard.** Pin a place, sketch a neighborhood, leave a note, and compare routes without losing track of the places you looked up.
 
@@ -28,16 +30,33 @@ Select Route (路线), then click a start and a destination. Existing pins work 
 
 Use Box select (框选) to edit several items together. Press `Ctrl+C` and `Ctrl+V` to copy between drafts, `Ctrl+D` to duplicate, `Ctrl+Z` to undo, `Ctrl+Y` to redo, or `Delete` to remove a selection.
 
+## Back up and restore drafts
+
+Open **My drafts (我的草稿) → Backup and restore (备份与恢复)**. Choose **Export all (导出全部)** to download one JSON file containing every draft. It stores locations, routes and notes in plain text. Keep it private.
+
+1. **Choose backup (选择备份)** reads a trusted file up to 32 MiB locally. Check the names and item counts. Cancel to leave everything unchanged.
+2. **Append copies (追加副本)** adds independent drafts at the end of the list. Your active draft stays open. Repeating the import adds another set. Opening a restored draft with pending commute changes may trigger route queries.
+3. If another tab changes the data or storage fills up, **export this tab’s drafts before refreshing**. Retry after resolving storage issues. For a conflict, reload and compare the saved version before importing your copy.
+4. If reading fails, save the raw text when offered. Keep the original site data. This text is for recovery and cannot be imported directly as a backup.
+
+When upgrading from v0.1.0, close other MapInk tabs first and reuse the same browser profile and address. The public storage key is unchanged.
+
 ## Local setup
 
 Install [Node.js 24](https://nodejs.org/) with npm and [uv](https://docs.astral.sh/uv/getting-started/installation/). The backend uses Python 3.12, which uv can install automatically. No database or Docker installation is required.
 
 ### 1. Get the source and install dependencies
 
-Download and extract **Source code (zip)** from the [v0.1.0 release](https://github.com/zskm01/MapInk/releases/tag/v0.1.0), or clone the tagged version.
+Download [MapInk-v0.1.1-win64-source.zip](https://github.com/zskm01/MapInk/releases/download/v0.1.1/MapInk-v0.1.1-win64-source.zip) for Windows x64. No installer, runtime, dependencies or keys are bundled. Other platforms have not been verified. Before extracting, run the following command in PowerShell from the download folder and compare the hash with the .sha256 file on the release page.
+
+```powershell
+Get-FileHash .\MapInk-v0.1.1-win64-source.zip -Algorithm SHA256
+```
+
+Alternatively, clone the tagged source with Git.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/zskm01/MapInk.git
+git clone --branch v0.1.1 https://github.com/zskm01/MapInk.git
 cd MapInk
 ```
 

@@ -273,7 +273,15 @@
 .board .swatches button[aria-pressed] { width: 29px; min-height: 29px; padding: 0; color: white; border-radius: 50%; }
 .board .swatches button[aria-pressed=true] { outline: 1px solid var(--ink); outline-offset: 2px; }
 .board .swatches { gap: 11px; padding-left: 3px; }
-.board .storage-alert { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); padding: 12px; z-index: 9; }
+.board .storage-alert[role=alert] {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:9;
+  padding:18px; width:min(380px,calc(100% - 24px)); max-height:90dvh; overflow:auto;
+  background-color:#fffaf3; line-height:1.6;
+}
+.board .storage-alert .actions { margin-top:12px; flex-wrap:wrap; }
+.board .storage-alert button { background-color:var(--tint); }
+.board .draft-backup[open] > :not(summary) { margin-top:10px; }
+.board .draft-backup small, .board .draft-backup strong { display:block; }
 .board .map-message { margin: 0; text-align: center; max-width: 85%; }
 .map-tag {
   position: relative; width: max-content; max-width: 206px; padding: 6px 10px;

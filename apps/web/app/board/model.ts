@@ -48,31 +48,90 @@ export type Mark = {
 export type RouteMark = Extract<Mark, {kind:"route"}>;
 export type Draft = { id: string; name: string; view: View; marks: Mark[] };
 export type Book = { active: string; drafts: Draft[] };
+// Shared by existing local drafts, the write lock and v1 backups. Independent of the product name.
 export const storageKey = "mapink.board.v1";
 export const startView = { center: { lon: 116.40, lat: 39.91 }, zoom: 12 };
 
 export function newDraft(name: string, view = startView, marks: Mark[] = []): Draft {
   return { id: crypto.randomUUID(), name, view, marks };
 }
+const text = (v: unknown): v is string => typeof v === "string";
+const amount = (v: number) => Number.isFinite(v) && v >= 0;
+const point = (p: Point) => Number.isFinite(p?.lat) && Number.isFinite(p?.lon);
+
+function uniqueIds(items: {id:string}[]) {
+  const seen = new Set<string>();
+  for (const item of items) {
+    if (!text(item?.id) || !item.id.trim() || seen.has(item.id)) return false;
+    seen.add(item.id);
+  }
+  return true;
+}
+
+function validPlan(p: Plan, endpoints: Set<string>) {
+  if (!p || !text(p.mode) || !Object.hasOwn(modes,p.mode) ||
+    !amount(p.distance_meters) || !amount(p.duration_seconds) ||
+    !text(p.fetched_at) || !Number.isFinite(Date.parse(p.fetched_at)) ||
+    !Array.isArray(p.instructions) || !p.instructions.every(text) ||
+    ![p.city,p.destination_city,p.departure,p.via].every(v => v === undefined || text(v)) ||
+    ![p.walking_meters,p.congestion_meters,p.fare].every(v => v == null || amount(v))) return false;
+  if (p.rides !== undefined && (!Array.isArray(p.rides) || !p.rides.every(r =>
+    text(r?.name) && text(r.start) && text(r.end) && (r.stops == null || amount(r.stops)) &&
+    (r.first == null || text(r.first)) && (r.last == null || text(r.last))))) return false;
+  const link = p.link;
+  if (link === undefined) return true;
+  if (!link || !endpoints.has(link.from) || !endpoints.has(link.to) || link.from === link.to ||
+    !point(link.origin) || !point(link.destination) || !text(link.city) ||
+    !text(link.preference) || !Object.hasOwn(preferences,link.preference)) return false;
+  const prev = link.previous;
+  return prev === undefined || (!!prev && point(prev.origin) && point(prev.destination) &&
+    amount(prev.duration) && amount(prev.distance));
+}
+
+function validDraft(d: Draft) {
+  if (!text(d.name) || !point(d.view?.center) || !Number.isFinite(d.view.zoom) ||
+    !Array.isArray(d.marks) || !uniqueIds(d.marks)) return false;
+  // Object IDs are local to a draft. A whole-draft copy preserves its internal links.
+  const endpoints = new Set(d.marks.filter(m => m.kind === "pin" || m.kind === "text").map(m => m.id));
+  return d.marks.every(m => text(m.kind) && Object.hasOwn(names,m.kind) &&
+    text(m.title) && text(m.note) && colors.includes(m.color) &&
+    (m.width === undefined || [2,4,8].includes(m.width)) &&
+    Array.isArray(m.points) && m.points.length >= (["pin","text"].includes(m.kind) ? 1 : 2) &&
+    m.points.every(point) && (m.kind !== "route" || validPlan(m.plan,endpoints)));
+}
+
 export function openBook(raw: string | null): Book {
-  if (!raw) {
+  if (raw === null) {
     const draft = newDraft("我的地图");
     return { active: draft.id, drafts: [draft] };
   }
-  const book: Book = JSON.parse(raw);
-  const valid = (p: Point) => Number.isFinite(p.lat) && Number.isFinite(p.lon);
-  if (!book.drafts.some(d => d.id === book.active) || !book.drafts.every(d =>
-    typeof d.name === "string" && valid(d.view.center) && Number.isFinite(d.view.zoom) &&
-    d.marks.every(m => Object.hasOwn(names, m.kind) && typeof m.title === "string" &&
-      typeof m.note === "string" && colors.includes(m.color) &&
-      (m.width === undefined || [2,4,8].includes(m.width)) &&
-      m.points.length >= (["pin", "text"].includes(m.kind) ? 1 : 2) && m.points.every(valid) &&
-      (m.kind !== "route" || (Object.hasOwn(modes, m.plan.mode) && Array.isArray(m.plan.instructions) &&
-        (!m.plan.link || (valid(m.plan.link.origin) && valid(m.plan.link.destination) &&
-          typeof m.plan.link.city === "string" && Object.hasOwn(preferences,m.plan.link.preference)))))))) {
-    throw new Error("无法读取草稿");
+  return validateBook(JSON.parse(raw));
+}
+
+export function validateBook(book: Book): Book {
+  if (!Array.isArray(book?.drafts) || !uniqueIds(book.drafts) ||
+    !book.drafts.some(d => d.id === book.active) || !book.drafts.every(validDraft)) {
+    throw new Error("草稿字段或关联不完整");
   }
   return book;
+}
+
+export function backupText(book: Book) {
+  return JSON.stringify({ format: storageKey, book });
+}
+
+export function readBackup(raw: string): Book {
+  const data = JSON.parse(raw);
+  // Accept explicitly selected pre-rename files, without touching other local storage keys.
+  if (data?.format !== storageKey && data?.format !== "tracelucent.board.v1") throw new Error("不是受支持的白板备份");
+  return validateBook(data.book);
+}
+
+export function restoreCopies(current: Book, incoming: Book): Book {
+  const copies = incoming.drafts.map(d => newDraft(
+    (d.name || "未命名地图").slice(0,55) + " · 恢复", structuredClone(d.view), structuredClone(d.marks)
+  ));
+  return { ...current, drafts: [...current.drafts, ...copies] };
 }
 export function distance(a: Point, b: Point) {
   const rad = Math.PI / 180;

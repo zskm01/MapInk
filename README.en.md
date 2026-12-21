@@ -8,6 +8,14 @@
 
 MapInk started with a familiar problem. You’re meeting friends at an exhibition. You look up the station, the gallery, and a café, then scroll through old messages to remember which exit you agreed on. With MapInk, the meeting time, directions, and plan for the afternoon stay together on one map. Come back to the same browser to pick up where you left off.
 
+## Demo
+
+Watch MapInk sketch a walk around West Lake, mark the area around two apartments, and compare travel times across five modes of transport. The 36-second video has Chinese captions and music.
+
+https://github.com/user-attachments/assets/91fd3565-8d68-4716-b86d-4b73d97f7cb2
+
+[Download the original video with music (MP4, 1080p)](docs/MapInk-把地图当白板用.mp4?raw=true)
+
 ![A Saturday gallery trip with a meeting point, notes, a hand-drawn highlight, and a radius around the gallery](docs/board.png)
 
 *Screenshots show the MapInk interface with a simulated basemap, places, and routes. The app uses AMap (Gaode) for live data. The interface is currently in Simplified Chinese. Chinese button labels are included below to help you find each control.*

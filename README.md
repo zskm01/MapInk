@@ -12,6 +12,8 @@ MapInk 源于一个很日常的困扰。周末约朋友看展，查完地铁站�
 
 https://github.com/user-attachments/assets/b8318ecd-81eb-4898-abe7-abe283807faa
 
+[下载完整视频：把地图当白板用](docs/MapInk-把地图当白板用.mp4?raw=true)
+
 ![一张周六看展的地图草稿，包含集合点、手绘标记、便签和美术馆周边范围](docs/board.png)
 
 *本文截图来自 MapInk 界面，底图、地点和路线均为模拟数据。实际使用时加载高德地图。*

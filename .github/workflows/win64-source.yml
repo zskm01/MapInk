@@ -1,0 +1,73 @@
+name: Publish MapInk v0.1.1 Win64 source
+on:
+  push:
+    branches: ['release/win64-v0.1.1']
+
+permissions:
+  contents: write
+
+concurrency: mapink-v0.1.1
+jobs:
+  publish:
+    if: github.repository == 'zskm01/MapInk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SOURCE: 6fd29f21c769b88857dcce790867837584b85bcf
+      TREE: 2fa54c01ea3317dd033c38fcb969718ec6d56211
+      PACKAGE: MapInk-v0.1.1-win64-source
+    steps:
+      - name: Package the reviewed source tree
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch --depth=1 https://github.com/zskm01/MapInk.git "$SOURCE"
+          test "$(git -C source rev-parse 'FETCH_HEAD^{tree}')" = "$TREE"
+          git -C source archive --format=zip --prefix="$PACKAGE/" "$SOURCE" > "$PACKAGE.zip"
+          python3 - <<'PY'
+          import os, subprocess, zipfile
+          def git(*args):
+              return subprocess.check_output(['git', '-C', 'source', *args])
+          prefix = os.environ['PACKAGE']
+          files = git('ls-tree', '-r', '--name-only', os.environ['SOURCE']).decode().splitlines()
+          with zipfile.ZipFile(prefix + '.zip') as z:
+              names = [f.filename for f in z.infolist() if not f.is_dir()]
+              assert len(files) == len(names) == 61
+              for path in files:
+                  assert z.read(prefix + '/' + path) == git('show', os.environ['SOURCE'] + ':' + path), path
+          PY
+          sha256sum "$PACKAGE.zip" | tee "$PACKAGE.zip.sha256"
+          cat > notes.md <<'NOTES'
+          ## 草稿备份与恢复
+
+          **Windows x64（Win64）源码版** · 下载下方的 `MapInk-v0.1.1-win64-source.zip` 和校验文件。请准备 Node.js 24、uv 和自己的高德地图密钥，按[中文部署指南](https://github.com/zskm01/MapInk/blob/v0.1.1/README.md#本地部署)启动。包内不含安装程序、依赖或密钥。
+
+          - 在「我的草稿 → 备份与恢复」中导出全部草稿。导入前可预览，确认后只追加独立副本，保留原稿和当前选择。
+          - 校验标注与路线关联。发现存储内容异常时暂停写入，允许下载原始文本。遇到多窗口冲突或空间不足时，可先导出本页内容。
+          - 沿用 v0.1.0 的浏览器存储键。备份为明文 JSON，可能含位置和备注，请妥善保管。
+
+          ## Draft backup and recovery
+
+          **Windows x64 (Win64) source release.** Download the named ZIP below. Follow the [English setup guide](https://github.com/zskm01/MapInk/blob/v0.1.1/README.en.md#local-setup) with Node.js 24, uv and your own AMap credentials. No installer, dependencies or keys are bundled.
+
+          - Export all drafts to JSON, preview a backup and append independent copies while keeping existing drafts and the current selection.
+          - MapInk validates route links and pauses writes on invalid data. Export your edits if tabs conflict or storage runs out.
+          - The v0.1.0 browser storage key is unchanged. Keep plaintext backups private because they may contain locations and notes.
+
+          [完整改动 / Compare](https://github.com/zskm01/MapInk/compare/v0.1.0...v0.1.1)
+
+          **SHA-256**
+          NOTES
+          echo >> notes.md
+          sed 's/^/    /' "$PACKAGE.zip.sha256" >> notes.md
+      - name: Publish the source archive and checksum using GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/zskm01/MapInk/commits/main --jq .sha)" = "$SOURCE"
+          gh release create v0.1.1 "$PACKAGE.zip" "$PACKAGE.zip.sha256" \
+            --repo zskm01/MapInk --target "$SOURCE" --latest \
+            --title 'MapInk·地图白板 v0.1.1 · Windows x64 (Win64) · 源码版 / Source' \
+            --notes-file notes.md
+          gh release view v0.1.1 --repo zskm01/MapInk --json url,assets,isDraft,tagName

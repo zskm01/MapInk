@@ -1,5 +1,16 @@
 # MapInk · 更新记录 / Changelog
 
+## [v0.2.0-beta.1](https://github.com/zskm01/MapInk/releases/tag/v0.2.0-beta.1) · 2026-12-22
+
+- Windows x64 图形安装器支持选择安装位置、识别已有版本、取消安装及保留旧版。完整包可离线安装，单独的 EXE 会按需下载 Python。
+- 首次使用向导区分底图和查询密钥，提供预览、搜索测试和独立练习稿。安装版通过当前 Windows 用户的 DPAPI 保存配置。
+- 安装版启动前检查 3100，识别现有 MapInk 实例。源码版新增设置、引导和配置状态，保留环境变量管理方式。
+- 公开版草稿键和 v1 备份兼容性保持不变。升级前请先备份。安装包暂未签名。
+
+This Windows x64 beta adds a graphical installer, optional offline setup, guided AMap configuration, a separate practice draft, and local instance detection. Public draft storage and v1 backup compatibility are unchanged.
+
+[对比改动 / Compare](https://github.com/zskm01/MapInk/compare/v0.1.1...v0.2.0-beta.1)
+
 ## [v0.1.1](https://github.com/zskm01/MapInk/releases/tag/v0.1.1) · 2026-12-21
 
 **Windows x64 (Win64) · 源码版 / Source release**

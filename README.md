@@ -1,12 +1,25 @@
 # MapInk·地图白板
 
-**简体中文** · [English](README.en.md) · [v0.1.1](https://github.com/zskm01/MapInk/releases/tag/v0.1.1) · [本地部署](#本地部署)
+**简体中文** · [English](README.en.md) · [v0.2.0-beta.1](https://github.com/zskm01/MapInk/releases/tag/v0.2.0-beta.1) · [源码部署](#源码部署)
 
-**Windows x64（Win64）· 源码版** · [更新记录](CHANGELOG.md)
+**Windows x64 · 图形安装测试版** · [更新记录](CHANGELOG.md)
 
 **把地图当白板用。** 搜到一个地点，随手标下来，圈出附近想逛的街区，写上备注，再把几条路线放到同一张图上比较。
 
 MapInk 源于一个很日常的困扰。周末约朋友看展，查完地铁站，再查展馆和咖啡店，最后还得翻聊天记录，回想说好了在哪个出口见。用 MapInk，你可以把「在哪里」「怎么走」「到了要做什么」都留在地图上。下次打开同一个浏览器，就能接着规划。
+
+## Windows 快速安装
+
+**[下载完整包 · Windows x64](https://github.com/zskm01/MapInk/releases/download/v0.2.0-beta.1/MapInk-Windows-x64.zip)**　·　[在线安装程序](https://github.com/zskm01/MapInk/releases/download/v0.2.0-beta.1/MapInk-Setup.exe)　·　[SHA-256 校验值](https://github.com/zskm01/MapInk/releases/download/v0.2.0-beta.1/SHA256SUMS.txt)
+
+1. **解压并安装。** 首次使用推荐完整包。解压外层 ZIP，保留里面的 Python ZIP 原样，双击 `MapInk-Setup.exe`。也可以单独下载 EXE，首次安装会从 python.org 下载并校验运行环境。两种方式都无需预装 Node.js、Python 或 Docker。
+2. **选择位置。** 点击「浏览」或输入本机路径，选择是否创建桌面快捷方式和安装后启动。再次安装前可打开已有版本，也可以确认安装到新版本文件夹。旧版本会保留。
+3. **连接地图。** 按网页提示登录[高德开放平台](https://console.amap.com/)，创建应用，添加「Web 端（JS API）」Key 和配套安全密钥。看到地图预览中的街道后确认保存。添加另一枚「Web 服务」Key 可开启搜索和路线，也可以稍后配置。测试搜索会查询一次公开地名。
+4. **开始画图。** 点击「跟着做一张地图」新建练习稿。右上角「设置与帮助」可以重看引导、管理地图服务或导出备份。保留前台服务窗口，按回车可重新打开网页。退出前确认草稿已保存，输入 `Q` 回车，再输入 `Y` 回车。
+
+这是未签名的测试版。完整包支持离线安装，地图和出行查询需要联网。安装版使用当前 Windows 用户的 DPAPI 保护密钥，自定义程序路径不会迁移密钥。草稿仍保存在浏览器中。
+
+**从旧版升级**　先在「我的草稿 → 备份与恢复」导出全部。关闭原服务，继续使用同一个浏览器配置和 [127.0.0.1:3100](http://127.0.0.1:3100/)。公开版沿用 `mapink.board.v1`，更早的本地试用版可手动导入 v1 JSON。源码版的 `.env` 不会自动复制到安装版。遇到 10048 时请确认 3100 是否被另一个实例占用，勿清除站点数据。
 
 ## 功能演示
 
@@ -43,24 +56,14 @@ https://github.com/user-attachments/assets/91fd3565-8d68-4716-b86d-4b73d97f7cb2
 3. 如果其他窗口改写了数据或存储空间不足，**先导出本页全部草稿，再考虑刷新**。空间问题解决后可重试保存。出现冲突时，刷新核对已保存的版本后再按需导入副本。
 4. 如果读取失败且页面提供「下载原始数据」，请先保存文本，保留原站点数据。这个文本供排查和恢复使用，无法直接当作备份导入。
 
-从 v0.1.0 升级时，先关闭其他白板标签页，再用原浏览器和原网址打开。公开版沿用原存储键。
-
-## 本地部署
+## 源码部署
 
 准备 [Node.js 24](https://nodejs.org/)（含 npm）和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。后端使用 Python 3.12，可由 uv 自动安装。无需数据库或 Docker。
 
 ### 1. 获取源码并安装依赖
 
-下载 [MapInk-v0.1.1-win64-source.zip](https://github.com/zskm01/MapInk/releases/download/v0.1.1/MapInk-v0.1.1-win64-source.zip)。这是面向 Windows x64 本地部署的源码包，不含安装程序、运行环境、依赖或密钥。其他平台尚未验证。解压前可在下载目录打开 PowerShell，执行以下命令，与发布页的 .sha256 校验文件比对。
-
-```powershell
-Get-FileHash .\MapInk-v0.1.1-win64-source.zip -Algorithm SHA256
-```
-
-也可以通过 Git 获取对应版本的源码。
-
 ```sh
-git clone --branch v0.1.1 https://github.com/zskm01/MapInk.git
+git clone --branch v0.2.0-beta.1 https://github.com/zskm01/MapInk.git
 cd MapInk
 ```
 
@@ -133,3 +136,7 @@ npm run verify:web
 浏览器测试使用独立的 3217 端口。测试中的地图和查询结果均为模拟数据，无需真实 Key。
 
 地图服务由[高德开放平台](https://lbs.amap.com/)提供。工具栏和面板的玻璃效果使用了 [Glisse](https://github.com/0kzh/glisse) 的部分代码，详见[修改说明](apps/web/app/board/_glisse/README.md)及[原始 MIT 许可](apps/web/app/board/_glisse/LICENSE)。
+
+### 构建 Windows 安装程序
+
+Windows x64 构建机需要 .NET Framework 4.x 的 C# 编译器、WPF、curl.exe、Python 3.12+ 和 Node.js 24。完成 `npm ci` 后运行 `python scripts/windows/build.py`。构建脚本校验运行环境和锁定的依赖，静态导出白板并执行隔离安装测试。结果在 `.runtime/b6-build/graphical/`。

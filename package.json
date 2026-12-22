@@ -1,6 +1,6 @@
 {
   "name": "mapink",
-  "version": "0.1.1",
+  "version": "0.2.0-beta.1",
   "private": true,
   "scripts": {
     "api": "uv run --directory apps/api uvicorn app.board_app:app --host 127.0.0.1 --port 8100 --reload",
@@ -10,7 +10,7 @@
     "lint": "cd apps/web && eslint . --max-warnings 0",
     "typecheck": "cd apps/web && tsc --noEmit",
     "test:e2e": "playwright test",
-    "verify:web": "npm run lint && npm run typecheck && node --test tests/board-model.test.mjs && npm run build && npm run test:e2e"
+    "verify:web": "npm run lint && npm run typecheck && node --test tests/board-model.test.mjs tests/onboarding.test.mjs && npm run build && npm run test:e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

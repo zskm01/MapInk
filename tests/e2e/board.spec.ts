@@ -4,6 +4,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const map = (page: Page) => page.getByRole("region", { name: "高德地图" });
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/board/capabilities", route => route.fulfill({json:{map:true,queries:true}}));
   await page.addInitScript(() => {
     class Overlay {
       setMap() {}

@@ -1,0 +1,4 @@
+extend = "../../apps/api/pyproject.toml"
+
+[lint.isort]
+known-first-party = ["app", "desktop"]

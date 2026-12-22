@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetSta
 import {
   ArrowArcLeftIcon, ArrowArcRightIcon, CaretDownIcon, CircleDashedIcon, HandIcon, ListBulletsIcon,
   MagnifyingGlassIcon, MapPinIcon, NoteIcon, PencilSimpleIcon, RulerIcon, PathIcon, MapTrifoldIcon, XIcon,
-  SelectionIcon, CornersOutIcon, CornersInIcon,
+  SelectionIcon, CornersOutIcon, CornersInIcon, GearSixIcon,
 } from "@phosphor-icons/react";
 import {
   anchor, colors, distance, metric, names, type Brush, type Book, type Draft, type Mark,
@@ -15,6 +15,9 @@ import { Glass, Track } from "./motion";
 import { Directions, Recalculate, TravelIcon } from "./directions";
 import { applyTrip, connect, detachMissing, movement, pendingTrips, previousPlace, snapshot } from "./commute";
 import { Action, Pens, QuickEdit, SelectionBar } from "./tools";
+import { localEdition } from "../setup/api";
+import { LessonCard } from "./lesson";
+import { completed, lesson } from "./learning";
 
 const tools = { move: HandIcon, select: SelectionIcon, pin: MapPinIcon, text: NoteIcon, pen: PencilSimpleIcon,
   circle: CircleDashedIcon, measure: RulerIcon, route: PathIcon };
@@ -27,7 +30,7 @@ const hints = {
   move: "", select: "拖动框选，按住 Shift 可加选", pin: "点击地图放置标记", text: "点击地图贴便签", pen: "",
   circle: "点击地图确定圆心", measure: "选择起点，可直接点已有标记", route: "选择起点，可直接点已有标记",
 };
-type Open = "drafts" | "search" | "list" | "details";
+type Open = "drafts" | "search" | "list" | "details" | "settings";
 function pin(place: Place): Mark {
   return { id: crypto.randomUUID(), kind: "pin", title: place.name, note: place.address, color: colors[0], points: [place.point] };
 }
@@ -35,10 +38,14 @@ function label(point: Point, kind: "pin" | "text"): Mark {
   return { id: crypto.randomUUID(), kind, title: "", note: "", color: colors[kind === "text" ? 4 : 0], points: [point] };
 }
 
-export default function Workspace({ draft, book, changeBook, patch, clipboard, copy }: {
+export default function Workspace({ draft, book, changeBook, patch, clipboard, copy,
+  queries, practice, saved, startPractice, leavePractice }: {
   draft: Draft; book: Book; changeBook: Dispatch<SetStateAction<Book | undefined>>; patch: (change: Partial<Draft>) => void;
   clipboard?: Clipboard; copy: (c: Clipboard) => void;
+  queries:boolean; practice:boolean; saved:boolean; startPractice:()=>void; leavePractice:()=>void;
 }) {
+  const [step, advance] = useState(0);
+  const task = practice ? lesson(step,queries) : undefined;
   const [tool, setTool] = useState<Tool>("move");
   const [panel, open] = useState<Open>();
   const [selection, select] = useState<string[]>([]);
@@ -67,7 +74,7 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
   const lastPick = useRef<{ id: string; time: number } | null>(null);
   const { marks } = draft;
   const pending = pendingTrips(marks);
-  const refreshes = [...new Set([...pending.values()].map(trip => JSON.stringify(trip)))];
+  const refreshes = queries ? [...new Set([...pending.values()].map(trip => JSON.stringify(trip)))] : [];
   const commutes = marks.filter((m): m is RouteMark => m.kind === "route" && !!m.plan.link);
   const compared = commutes.filter(m => comparing.includes(m.id));
   const shown = new Map<string,string>();
@@ -96,6 +103,7 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
   }
   function close() { reset(); }
   function change(next: Mark[], field = "") {
+    if (task && completed(task,marks,next)) advance(step+1);
     if (!field || typing.current !== field) undoStack([...past.slice(-39), marks]);
     typing.current = field;
     redoStack([]);
@@ -178,14 +186,16 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
     show(mark);
     if (mark) locate({ id: mark.id });
   }
-  function nearby() { reset("move","search"); around(selected); }
+  function nearby() { if (!queries) { reset("move","settings"); return; } reset("move","search"); around(selected); }
   function route() {
+    if (!queries) { reset("move","settings"); return; }
     if (!selected) return;
     reset("route");
     start({ id:selected.id, point:selected.points[0], title:selected.title || "起点" });
   }
   function focusMode() { close(); hide(!hidden); }
   function enterTool(key: Tool) {
+    if (!queries && key === "route") { reset("move","settings"); return; }
     if (key === "pen") setBrush({ ...brush, erase:false });
     if (key === "select" && tool !== key) {
       reset(key);
@@ -298,7 +308,7 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
         <button className="switch" aria-label="我的草稿" aria-expanded={panel === "drafts"} onClick={() => reset("move", panel === "drafts" ? undefined : "drafts")}>
           <span className="brand"><MapTrifoldIcon weight="duotone" /></span><strong>{draft.name || "未命名地图"}</strong><CaretDownIcon size={14} />
         </button>
-        <button className="find" aria-label="搜索地点" aria-expanded={panel === "search"} onClick={() => reset("move", panel === "search" ? undefined : "search")}>
+        <button className="find" aria-label="搜索地点" aria-expanded={panel === "search"} onClick={() => reset("move", !queries ? "settings" : panel === "search" ? undefined : "search")}>
           <MagnifyingGlassIcon /><span>搜索地点</span>
         </button>
       </Glass>
@@ -308,9 +318,24 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
         <button title="草稿内容" aria-label="草稿内容" aria-expanded={panel === "list"} onClick={() => reset("move", panel === "list" ? undefined : "list")}>
           <ListBulletsIcon /><span key={marks.length}>{marks.length}</span>
         </button>
+        <button aria-label="设置与帮助" title="设置与帮助" aria-expanded={panel==="settings"}
+          onClick={() => reset("move",panel==="settings"?undefined:"settings")}><GearSixIcon/></button>
         <Action label="隐藏工具" onClick={focusMode}><CornersOutIcon /></Action>
       </Glass>
     </div>
+    {panel==="settings" && <Panel title="设置与帮助" close={close}>
+      <strong>{localEdition?"安装版":"源码版"} · {queries?"高德地图服务":"搜索与路线尚未开启"}</strong>
+      <small>{queries?"进入配置页会离开白板，撤销记录和未提交的预览不会保留。":"仍可使用标记、便签、画圈和测距。配置 Web 服务 Key 后可查询地点与路线。"}</small>
+      <button className="primary" disabled={!saved} onClick={() => location.assign(queries?"/setup/":"/setup/#queries")}>
+        {queries?"管理地图服务":"开启搜索与路线"}</button>
+      <button disabled={!saved} onClick={startPractice}>新建练习稿，跟着学一次</button>
+      {saved && <a href="/setup/#welcome">重看首次使用引导</a>}
+      <button onClick={() => reset("move","drafts")}>我的草稿与备份</button>
+      <a href="/status/" target="_blank" rel="noreferrer">运行状态与诊断 ↗</a>
+      <small>{saved?"已保存到当前浏览器。":"请先完成草稿保存。"}</small>
+    </Panel>}
+    {task && !panel && !writing && !to && <LessonCard step={step} task={task} saved={saved}
+      advance={advance} leave={leavePractice} drafts={() => { leavePractice(); reset("move","drafts"); }}/>}
     {panel === "drafts" && <Drafts book={book} draft={draft} change={changeBook} close={close}
       rename={name => patch({ name })} />}
     {panel === "list" && <Panel title={"草稿内容 · " + marks.length} close={close}>
@@ -350,7 +375,7 @@ export default function Workspace({ draft, book, changeBook, patch, clipboard, c
       <Track glass className="tools" role="toolbar" aria-label="白板工具">
         {(Object.keys(tools) as Tool[]).map(key => {
           const Icon = tools[key];
-          return <button key={key} aria-pressed={key === tool} onClick={() => enterTool(key)}
+          return <button key={key} data-lesson={task?.tool === key || undefined} aria-pressed={key === tool} onClick={() => enterTool(key)}
             title={key === "move" ? "拖动地图，双击空白处贴便签" : labels[key]}>
             <Icon weight={key === tool ? "fill" : "duotone"} />{labels[key]}
           </button>;

@@ -1,0 +1,100 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="White" TextElement.Foreground="#142741" TextElement.FontSize="14"
+      TextElement.FontFamily="Microsoft YaHei UI" UseLayoutRounding="True">
+  <Grid.Resources>
+    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#EDF4FE"/>
+      <Setter Property="Foreground" Value="#155CC9"/>
+      <Setter Property="Padding" Value="16,0"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Name="Surface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="7">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#DCEAFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="Background" Value="#CCE0FF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#BFD8FF"/></Trigger>
+              <Trigger Property="Tag" Value="primary"><Setter TargetName="Surface" Property="Background" Value="#155CC9"/></Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions><Condition Property="Tag" Value="primary"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
+                <Setter TargetName="Surface" Property="Background" Value="#104EA9"/>
+              </MultiTrigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Grid.Resources>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="235"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid Background="#E9F3FF" ClipToBounds="True">
+    <StackPanel Margin="28,32,16,0">
+      <StackPanel Orientation="Horizontal">
+        <Path Fill="#155CC9" Data="M0,5 L9,1 V24 L0,28 Z M11,1 L20,5 V28 L11,24 Z M22,5 L31,1 V24 L22,28 Z"/>
+        <TextBlock Margin="10,-4,0,0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Text="MapInk"/>
+      </StackPanel>
+      <TextBlock Margin="0,12,0,0" Foreground="#465B75" Text="个人地图白板"/>
+    </StackPanel>
+    <Viewbox Stretch="Uniform" VerticalAlignment="Bottom">
+      <Canvas Width="235" Height="325" ClipToBounds="True">
+        <Path Fill="#D7E8FB" Data="M0 50 L235 0 V325 H0Z"/>
+        <Path Fill="#B5E3D4" Data="M0 105 L60 85 82 156 0 183 Z M180 208 L235 188 V272 L202 282Z"/>
+        <Path Stroke="#91CBF8" StrokeThickness="30" Data="M-20 281 C40 267 110 315 132 231 S220 171 264 119"/>
+        <Path Stroke="#EFF7FF" StrokeThickness="4" Data="M-5 80 L245 4 M-5 151 L249 65 M-5 228 L248 141 M-5 297 L245 221 M25 0 L132 335 M97 0 L214 335 M166 0 L275 335"/>
+        <Path Stroke="White" StrokeThickness="9" Data="M-4 108 L243 31 M-5 193 L249 109 M-5 259 L240 177 M58 -4 L179 335 M133 -8 L255 315"/>
+        <Path Stroke="#155CC9" StrokeThickness="6" StrokeLineJoin="Round" Data="M36 245 L135 213 113 154 191 128 174 80"/>
+        <Ellipse Canvas.Left="27" Canvas.Top="236" Width="18" Height="18" Fill="White" Stroke="#155CC9" StrokeThickness="5"/>
+        <Path Fill="#155CC9" Data="M174 83 C164 69 151 58 151 44 A23 23 0 1 1 197 44 C197 58 184 69 174 83 Z"/>
+        <Ellipse Canvas.Left="166" Canvas.Top="36" Width="16" Height="16" Fill="White"/>
+      </Canvas>
+    </Viewbox>
+  </Grid>
+  <Grid Grid.Column="1" Margin="34,30,34,26">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Name="Heading" Text="安装 MapInk" FontSize="25" FontWeight="SemiBold"/>
+      <TextBlock Name="Intro" Margin="0,8,0,18" Foreground="#465B75" LineHeight="21"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <StackPanel Name="Choices">
+          <TextBlock Text="安装位置" FontWeight="SemiBold" Margin="0,0,0,8"/>
+          <DockPanel>
+            <Button Name="Browse" DockPanel.Dock="Right" Content="浏览…" Margin="8,0,0,0"/>
+            <Border BorderBrush="#BACFE8" BorderThickness="1" CornerRadius="7" Padding="10,0">
+              <TextBox Name="Folder" VerticalContentAlignment="Center" BorderThickness="0" Foreground="#142741"
+                       AutomationProperties.Name="安装位置" FontSize="14" MaxLength="240"/>
+            </Border>
+          </DockPanel>
+          <TextBlock Foreground="#526881" FontSize="12" Text="需预留 180 MB。程序放入所选目录下的独立版本文件夹。" Margin="0,7,0,18"/>
+          <CheckBox Name="Link" IsChecked="True" Content="创建或更新桌面快捷方式" Margin="0,0,0,12"/>
+          <CheckBox Name="Run" IsChecked="True" Content="安装完成后打开 MapInk"/>
+        </StackPanel>
+        <Border Name="Notice" Visibility="Collapsed" Background="#EDF5FF" CornerRadius="8" Padding="14,10" Margin="0,15,0,0">
+          <StackPanel>
+            <TextBlock Name="NoticeTitle" Foreground="#155CC9" FontWeight="SemiBold"/>
+            <TextBlock Name="Location" Foreground="#304E72" Margin="0,5,0,0" FontSize="13" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+        <StackPanel Name="Work" Visibility="Collapsed" Margin="0,25,0,0">
+          <TextBlock Name="Stage" Margin="0,0,0,13"/>
+          <Border Background="#DFECFF" Height="8" CornerRadius="4">
+            <Grid Name="Rail"><Border Name="Bar" HorizontalAlignment="Left" Background="#155CC9" CornerRadius="4" Width="0"/></Grid>
+          </Border>
+        </StackPanel>
+        <TextBlock Name="Feedback" Foreground="#A63623" LineHeight="21" Margin="0,10,0,0"/>
+      </StackPanel>
+    </ScrollViewer>
+    <DockPanel Grid.Row="2" Margin="0,15,0,0" LastChildFill="False">
+      <Button Name="Action" DockPanel.Dock="Right" Tag="primary" Background="#155CC9" Foreground="White" FontWeight="SemiBold" MinWidth="110"/>
+      <Button Name="Back" DockPanel.Dock="Right" Content="取消" Margin="0,0,10,0"/>
+      <Button Name="Open" DockPanel.Dock="Left" Content="打开已装版本" Visibility="Collapsed"/>
+    </DockPanel>
+  </Grid>
+</Grid>

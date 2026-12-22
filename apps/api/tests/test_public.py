@@ -12,6 +12,7 @@ def test_public_surface_and_unconfigured_startup(monkeypatch):
             "/api/health/ready",
             "/api/health/live",
             "/api/map-config",
+            "/api/board/capabilities",
             "/api/board/places",
             "/api/board/route",
             "/_AMapService/{path}",

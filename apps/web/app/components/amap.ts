@@ -34,13 +34,13 @@ export type SDK = {
 declare global { interface Window { AMap?: SDK; _AMapSecurityConfig?: { serviceHost: string } } }
 
 let sdkPromise: Promise<SDK> | undefined;
-export function loadMap(): Promise<SDK> {
+export function loadMap(prefix = ""): Promise<SDK> {
   if (window.AMap) return Promise.resolve(window.AMap);
   if (!sdkPromise) sdkPromise = new Promise<SDK>((resolve, reject) => {
-    fetch("/api/map-config").then(async r => {
-      if (!r.ok) throw new Error("请检查后端是否启动，并在 .env 中配置高德 Web 端 Key 和安全密钥。");
+    fetch(prefix + "/api/map-config").then(async r => {
+      if (!r.ok) throw new Error("地图配置暂不可用");
       const config = await r.json() as { key: string };
-      window._AMapSecurityConfig = { serviceHost: window.location.origin + "/_AMapService" };
+      window._AMapSecurityConfig = { serviceHost: window.location.origin + prefix + "/_AMapService" };
       const script = document.createElement("script");
       script.src = "https://webapi.amap.com/maps?v=2.0&key=" + encodeURIComponent(config.key);
       const timer = setTimeout(() => reject(new Error("地图加载超时，请检查网络后刷新")), 20000);
@@ -48,6 +48,9 @@ export function loadMap(): Promise<SDK> {
       script.onerror = () => { clearTimeout(timer); reject(new Error("地图加载失败，请检查网络后刷新")); };
       document.head.append(script);
     }).catch(reject);
+  }).catch((reason: unknown) => {
+    sdkPromise = undefined;
+    throw reason;
   });
   return sdkPromise;
 }

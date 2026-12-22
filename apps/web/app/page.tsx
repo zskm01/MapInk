@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { backupText, openBook, storageKey, validateBook, type Book, type Draft } from "./board/model";
+import { backupText, newDraft, openBook, storageKey, validateBook, type Book, type Draft } from "./board/model";
+import { explain, getState, localEdition } from "./setup/api";
+import { practiceBook } from "./board/learning";
 import { downloadDrafts, saveWarning, withWriteLock, writeIfUnchanged } from "./board/storage";
 import Workspace from "./board/workspace";
 import type { Clipboard } from "./board/edit";
@@ -16,18 +18,47 @@ export default function Home() {
   const [failedRead, setFailedRead] = useState<{raw:string | null}>();
   const [attempt, retry] = useState(0);
   const dirty = useRef(false);
+  const [queries, setQueries] = useState(true);
+  const [practice, teach] = useState("");
+  const [bootError, setBootError] = useState("");
+  const [rescue, setRescue] = useState<Book>();
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let live = true;
-    queueMicrotask(() => {
+    const controller = new AbortController();
+    queueMicrotask(async () => {
       if (!live) return;
+      let initial: Book;
       try {
         saved.current = localStorage.getItem(storageKey);
-        const initial = openBook(saved.current);
-        if (saved.current !== null) loaded.current = initial;
-        setBook(initial);
+        initial = openBook(saved.current);
       } catch {
         setFailedRead({raw:saved.current});
+        return;
+      }
+      try {
+        const state = await getState(controller.signal);
+        if (!live) return;
+        if (!state.map) { location.replace("/setup/"); return; }
+        setQueries(state.queries);
+      } catch (error) {
+        if (!live) return;
+        if (localEdition) {
+          setBootError(explain(error));
+          if (saved.current) setRescue(initial);
+          return;
+        }
+        // An older or offline source API must not block access to existing local drafts.
+      }
+      if (location.hash === "#learn") {
+        history.replaceState(null,"","/");
+        const draft = newDraft("练习 · 第一张地图");
+        teach(draft.id);
+        setBook(practiceBook(saved.current === null ? undefined : initial,draft));
+      } else {
+        if (saved.current !== null) loaded.current = initial;
+        setBook(initial);
       }
     });
     function external(event: StorageEvent) {
@@ -49,6 +80,7 @@ export default function Home() {
     window.addEventListener("beforeunload", protect);
     return () => {
       live = false;
+      controller.abort();
       window.removeEventListener("storage", external);
       window.removeEventListener("beforeunload", protect);
     };
@@ -58,15 +90,16 @@ export default function Home() {
     loaded.current = null;
     let live = true;
     dirty.current = true;
+    queueMicrotask(() => { if (live) setSaving(true); });
     void withWriteLock(storageKey, navigator.locks, () => {
       if (!live) return;
       const json = JSON.stringify(validateBook(book));
       saved.current = writeIfUnchanged(localStorage, storageKey, saved.current, json);
       dirty.current = false;
     }).then(() => {
-      if (live) warn("");
+      if (live) { warn(""); setSaving(false); }
     }, error => {
-      if (live) warn(saveWarning(error));
+      if (live) { warn(saveWarning(error)); setSaving(false); }
     });
     return () => { live = false; };
   }, [book, attempt]);
@@ -85,6 +118,11 @@ export default function Home() {
       </section>
     </main>;
   }
+  if (bootError) return <main className="board"><div className="storage-alert" role="alert">
+    <p>{bootError}</p>
+    <button onClick={() => location.reload()}>重试</button>
+    {rescue && <button onClick={() => downloadDrafts(backupText(rescue))}>导出全部草稿</button>}
+  </div></main>;
   if (!book) return <p className="map-message" role="status">正在打开地图白板…</p>;
   const draft = book.drafts.find(d => d.id === book.active)!;
   function patch(change: Partial<Draft>) {
@@ -93,7 +131,13 @@ export default function Home() {
     } : old);
   }
   return <main className="board">
-    <Workspace clipboard={clipboard} copy={setClipboard} key={draft.id} draft={draft} book={book} changeBook={setBook} patch={patch} />
+    <Workspace clipboard={clipboard} copy={setClipboard} key={draft.id} draft={draft} book={book} changeBook={setBook} patch={patch}
+      queries={queries} practice={practice === draft.id} saved={!saving && !warning}
+      leavePractice={() => teach("")} startPractice={() => {
+        const next = newDraft("练习 · 第一张地图",draft.view);
+        teach(next.id);
+        setBook(practiceBook(book,next));
+      }}/>
     {warning && <div className="storage-alert" role="alert">
       {warning}
       <div className="row actions">
